@@ -1,0 +1,48 @@
+name: Build and Push LOS Docker Image and deploy to EC2
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+        
+      - name: Prepare Env file
+        run: |
+          echo 'DATABASE_URL="${{ secrets.DATABASE_URL }}"' >> .env
+          echo 'AWS_ACCESS_KEY_ID="${{ secrets.AWS_ACCESS_KEY_ID }}"' >> .env
+          echo 'AWS_SECRET_ACCESS_KEY="${{ secrets.AWS_SECRET_ACCESS_KEY }}"' >> .env
+          echo 'AWS_REGION="${{ secrets.AWS_REGION }}"' >> .env
+          echo 'AWS_BUCKET_NAME="${{ secrets.AWS_BUCKET_NAME }}"' >> .env
+          
+      - name: Build Docker image and push to GHCR
+        run: |
+          echo "${{ secrets.DOCKER_GHCR_TOKEN }}" | docker login ghcr.io -u tapasrwth --password-stdin
+          docker build -t ghcr.io/fintechmain/los:dev-${{ github.run_number }} .
+          docker push ghcr.io/fintechmain/los:dev-${{ github.run_number }}
+      - name: Deploy to dev environment
+        env:
+          REGALFINTECH_EC2_KEY: ${{ secrets.REGALFINTECH_EC2_KEY }}
+          REGALFINTECH_EC2_IP:  ${{ vars.REGALFINTECH_EC2_IP }}
+        run: |
+          echo "${{ secrets.REGALFINTECH_EC2_KEY }}" > ec2_key.pem
+          chmod 600 ec2_key.pem
+          ssh -i ec2_key.pem -o StrictHostKeyChecking=no ec2-user@${REGALFINTECH_EC2_IP} << 'EOF'
+            docker rmi -f $(docker images -aq)
+            echo "${{ secrets.DOCKER_GHCR_TOKEN }}" | docker login ghcr.io -u tapasrwth --password-stdin
+            docker pull ghcr.io/fintechmain/los:dev-${{ github.run_number }}
+            docker stop los || true
+            docker rm los || true
+            docker run --restart=always -d --name los -p 5000:3000 ghcr.io/fintechmain/los:dev-${{ github.run_number }}
+          EOF
+      - name: Clean up
+        run: |
+          docker logout ghcr.io
+          docker rmi ghcr.io/fintechmain/los:dev-${{ github.run_number }} || true

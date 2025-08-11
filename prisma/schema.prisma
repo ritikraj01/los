@@ -1,0 +1,529 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id            String        @id @default(cuid())
+  custId        String        @unique
+  name          String
+  phone         String        @unique
+  email         String?
+  address       String?
+  pincode       String
+  aadharNumber  String?       @unique
+  panNumber     String?       @unique
+  panUrl        String?
+  aadharUrl     String?
+  kycVerified   Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  applications  Application[]
+
+  @@index([phone])
+  @@index([pincode])
+  @@index([aadharNumber])
+  @@index([panNumber])
+  @@index([kycVerified])
+  @@index([createdAt])
+  @@index([name])
+}
+
+enum AppSource {
+  website
+  app
+  default
+}
+
+enum LoanType {
+  GOLD_LOAN
+  HOME_LOAN
+  BUSINESS_LOAN
+  PERSONAL_LOAN
+  LOAN_AGAINST_SECURITIES
+  LOAN_AGAINST_PROPERTY
+  TOTO_LOAN
+  CE_LOAN
+  CV_LOAN
+  AUTO_LOAN
+  ADVANCE_SALARY
+  INVOICE
+  GROUP_LOAN
+  OTHER
+}
+
+enum AppStatus {
+  DRAFT
+  FORM_SUBMITTED
+  L0_SALES
+  DEVIATION_L1_SALES
+  DEVIATION_L2_SALES
+  DEVIATION_L3_SALES
+  DEVIATION_L4_SALES
+  DEVIATION_L5_SALES
+  SALES_APPROVED
+  CREDIT_FILLED
+  L0_CREDIT
+  DEVIATION_L1_CREDIT
+  DEVIATION_L2_CREDIT
+  DEVIATION_L3_CREDIT
+  DEVIATION_L4_CREDIT
+  DEVIATION_L5_CREDIT
+  CREDIT_APPROVED
+  OPS_FILLED
+  DEVIATION_L1_OPS
+  DEVIATION_L2_OPS
+  DEVIATION_L3_OPS
+  OPS_APPROVED
+  COLLECTION_FILLED
+  DEVIATION_L1_COLLECTION
+  DEVIATION_L2_COLLECTION
+  COLLECTION_APPROVED
+  REJECTED
+}
+
+model Application {
+  id                       String                    @id @default(cuid())
+  leadId                   String                    @unique
+  customer                 Customer                  @relation(fields: [customerId], references: [id])
+  customerId               String
+  tempAppId                String?                   @unique
+  appId                    String?                   @unique
+  pincode                  String
+  loanType                 LoanType
+  acId                     String?
+  agId                     String?
+  employeeId               String?
+  appSource                AppSource                 @default(default)
+  status                   AppStatus                 @default(DRAFT)
+  followUp                 Boolean                   @default(false)
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime                  @updatedAt
+
+  kycModule                KycModule?
+  financialModule          FinancialModule?
+  GoldColleteralModule     GoldColleteralModule?
+  HomeColleteralModule     HomeColleteralModule?
+  LapColleteralModule      LapColleteralModule?
+  LasColleteralModule      LasColleteralModule?
+  
+  CibilUrl                 String?
+  Cibil                    String?
+  ComercialCibilUrl        String?
+  ComercialCibil           String?
+  FinancialAnalyserUrl     String?
+  FinancialAnalyser        String?
+  BankStatementUrl         String?
+  BankStatement            String?
+  ValuationUrl             String?
+  Valuation                String?
+  Other1Url                String?
+  Other1                   String?
+  Other2Url                String?
+  Other2                   String?
+  Other3Url                String?
+  Other3                   String?
+  Other4Url                String?
+  Other4                   String?
+  Other5Url                String?
+  Other5                   String?
+
+  activities               ActivityLog[]
+
+  @@index([customerId])
+  @@index([status])
+  @@index([loanType])
+  @@index([pincode])
+  @@index([employeeId])
+  @@index([acId])
+  @@index([agId])
+  @@index([createdAt])
+  @@index([updatedAt])
+  @@index([followUp])
+  @@index([appSource])
+  @@index([status, loanType])
+  @@index([status, employeeId])
+  @@index([createdAt, status])
+}
+
+model KycModule {
+  id                              String      @id @default(cuid())
+  application                     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId                   String      @unique
+
+  // Loan Details
+  loanAmount                      Float?
+  loanPurpose                     String?
+
+  // Personal Details
+  firstName                       String?
+  middleName                      String?
+  lastName                        String?
+  aadhar                          String?
+  voterId                         String?
+  mobile                          String?
+  email                           String?
+  DOB                             DateTime?
+  pan                             String?
+  otherDoc                        String?
+  gender                          String?
+  religion                        String?
+  education                       String?
+  maritalStatus                   String?
+  fatherName                      String?
+  motherName                      String?
+  spouseName                      String?
+  numberOfFamilyMembers           Int?
+  residentialStatus               String?
+  visaNo                          String?
+  visaIssueDate                   DateTime?
+
+  // Current Address
+  currentAddress                  String?
+  currentLandmark                 String?
+  currentPincode                  String?
+  currentCity                     String?
+  currentDistrict                 String?
+  currentState                    String?
+  currentCountry                  String?
+  currentResidentialType          String?
+  currentResidingInMonths         Int?
+
+  // Permanent Address
+  sameAsPermanent                 String?
+  permanentAddress                String?
+  permanentLandmark               String?
+  permanentPincode                String?
+  permanentCity                   String?
+  permanentDistrict               String?
+  permanentState                  String?
+  permanentCountry                String?
+  permanentResidentialType        String?
+  permanentResidingInMonths       Int?
+
+  // Communication Address
+  communicationAddressType        String?
+
+  // Co-applicant/Guarantor
+  hasCoApplicantOrGuarantor       String?
+  numberOfCoApplicants            Int?
+  numberOfGuarantors              Int?
+  coApplicants                    Json?
+  guarantors                      Json?
+  references                      Json?
+
+  // verification
+  physicalSignatureVerification  Boolean?
+
+  @@index([aadhar])
+  @@index([pan])
+  @@index([mobile])
+  @@index([DOB])
+  @@index([currentPincode])
+  @@index([permanentPincode])
+  @@index([currentState])
+  @@index([permanentState])
+}
+
+model GoldColleteralModule {
+  id                String      @id @default(cuid())
+  application       Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId     String      @unique
+  numberOfJewelries Int?
+  jewelryItems      Json?
+  totalGrossWeight  Float?
+  totalNetWeight    Float?
+  totalValue        Float?
+
+  @@index([totalValue])
+  @@index([numberOfJewelries])
+}
+
+model HomeColleteralModule {
+  id                        String      @id @default(cuid())
+  application               Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId             String      @unique
+
+  // Home Loan Details fields
+  propertyStatus            String?
+  isJointProperty           String?
+  propertyHolderName        String?
+  propertyValue             Float?
+  previousOwnerName         String?
+  legalTechnicalFees        Float?
+  reraNumber                String?
+  saleTransactionCategory   String?
+  builtUpArea               Float?
+  carpetArea                Float?
+  propertyAge               Float?
+  location                  String?
+  buildingName              String?
+  wingBlockNumber           String?
+  floorFlatNumber           String?
+  landmark                  String?
+  address                   String?
+  city                      String?
+  district                  String?
+  state                     String?
+  country                   String?
+  pincode                   String?
+  sourceOfMarginMoney       String?
+  hasCollateral             Boolean?
+  collateralType            String?
+  collateralOwner           String?
+  collateralDescription     String?
+  collateralAddress         String?
+  collateralLandmark        String?
+  collateralPincode         String?
+  collateralCity            String?
+  collateralDistrict        String?
+  collateralState           String?
+  collateralCountry         String?
+  collateralValue           Float?
+  collateralLienValue       Float?
+
+  @@index([propertyValue])
+  @@index([pincode])
+  @@index([city])
+  @@index([state])
+  @@index([propertyStatus])
+  @@index([collateralValue])
+}
+
+model LapColleteralModule {
+  id                        String      @id @default(cuid())
+  application               Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId             String      @unique
+
+  // Lap Details fields
+  propertyType              String?
+  propertyStatus            String?
+  isJointProperty           String?
+  propertyHolderName        String?
+  propertyValue             Float?
+  previousOwnerName         String?
+  legalTechnicalFees        Float?
+  reraNumber                String?
+  saleTransactionCategory   String?
+  builtUpArea               Float?
+  carpetArea                Float?
+  propertyAge               Float?
+  location                  String?
+  buildingName              String?
+  wingBlockNumber           String?
+  floorFlatNumber           String?
+  landmark                  String?
+  address                   String?
+  city                      String?
+  district                  String?
+  state                     String?
+  country                   String?
+  pincode                   String?
+  sourceOfMarginMoney       String?
+  hasCollateral             Boolean?
+  collateralType            String?
+  collateralOwner           String?
+  collateralDescription     String?
+  collateralAddress         String?
+  collateralLandmark        String?
+  collateralPincode         String?
+  collateralCity            String?
+  collateralDistrict        String?
+  collateralState           String?
+  collateralCountry         String?
+  collateralValue           Float?
+  collateralLienValue       Float?
+
+  @@index([propertyValue])
+  @@index([pincode])
+  @@index([city])
+  @@index([state])
+  @@index([propertyType])
+  @@index([propertyStatus])
+  @@index([collateralValue])
+}
+
+model LasColleteralModule {
+  id                      String      @id @default(cuid())
+  application             Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId           String      @unique
+
+  // Las Details fields
+  securityType            String?
+  totalValue              Float?
+  collateralDescription   String?
+
+  @@index([totalValue])
+  @@index([securityType])
+}
+
+model FinancialModule {
+  id                                    String      @id @default(cuid())
+  application                           Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  applicationId                         String      @unique
+
+  // Account Details
+  householdIncome                       Float?
+  occupationType                        String?
+  workExperienceMonths                  Int?
+  currentWorkExperienceMonths           Int?
+  industryType                          String?
+  organizationType                      String?
+  employmentType                        String?
+  monthlyNetSalary                      Float?
+  employerBusinessName                  String?
+  employerBusinessAddress               String?
+  employerLandmark                      String?
+  employerPincode                       String?
+  employerCity                          String?
+  employerDistrict                      String?
+  employerState                         String?
+  employerCountry                       String?
+  employerTelephone                     String?
+  employerMobile                        String?
+  natureOfBusiness                      String?
+
+  // banking details
+  netAnnualIncome                       String?
+  repaymentMode                         String?
+  salariedOrBusinessAccountHolderName   String?
+  salariedOrBusinessAccountNo           String?
+  salariedOrBusinessBankName            String?
+  salariedOrBusinessBranchName          String?
+  salariedOrBusinessIfscCode            String?
+  salariedOrBusinessAccountType         String?
+  additionalAccounts                    Json?
+
+  accountNo                             String?
+  accountHolderName                     String?
+  bankName                              String?
+  branchName                            String?
+  accountType                           String?
+  ifscCode                              String?
+  siNachStartDate                       DateTime?
+  numberOfTranches                      Int?
+
+  // seller builder details
+  sellerBuilderName                     String?
+  sellerBuilderAccountNo                String?
+  sellerBuilderAccountHolderName        String?
+  sellerBuilderBankName                 String?
+  sellerBuilderBranchName               String?
+  sellerBuilderIfscCode                 String?
+
+  hasExistingLoans                      Boolean?
+  existingLoanAccountNo                 String?
+  existingLoanBankName                  String?
+  existingLoanProductName               String?
+  existingLoanSanctionedAmount          Float?
+  existingLoanOutstanding               Float?
+  existingLoanEMI                       Float?
+
+  isTakeover                            Boolean?
+  takeoverCompanyName                   String?
+  takeoverLoanAccountNo                 String?
+  takeoverProductName                   String?
+  takeoverSanctionedAmount              Float?
+  takeoverPresentOutstanding            Float?
+  takeoverEmiAmount                     Float?
+
+  @@index([householdIncome])
+  @@index([occupationType])
+  @@index([employmentType])
+  @@index([monthlyNetSalary])
+  @@index([employerPincode])
+  @@index([employerState])
+  @@index([hasExistingLoans])
+  @@index([isTakeover])
+}
+
+enum UserType {
+  ADMIN
+  SALES_MAKER
+  SALES_CHECKER
+  SALES_L1_CHECKER
+  SALES_L2_CHECKER
+  SALES_L3_CHECKER
+  SALES_L4_CHECKER
+  SALES_L5_CHECKER
+  CREDIT_MAKER
+  CREDIT_CHECKER
+  CREDIT_L1_CHECKER
+  CREDIT_L2_CHECKER
+  CREDIT_L3_CHECKER
+  CREDIT_L4_CHECKER
+  CREDIT_L5_CHECKER
+  OPS_MAKER
+  OPS_CHECKER
+  OPS_L1_CHECKER
+  OPS_L2_CHECKER
+  OPS_L3_CHECKER
+  COLLECTION_OFFICER
+  AREA_COLLECTION_MANAGER
+  NATIONAL_COLLECTION_HEAD
+  OVERALL_COLLECTION_HEAD
+  SUPER_ADMIN
+}
+
+enum Availability {
+  ACTIVE
+  NOT_ACTIVE
+}
+
+model User {
+  id           String        @id @default(cuid())
+  username     String        @unique
+  password     String
+  name         String
+  email        String?
+  mobile       String?
+  userType     UserType[]
+  availability Availability? @default(ACTIVE)
+
+  // Location assignments
+  states       String[]
+  cities       String[]
+  branches     String[]
+  pincodes     String[]
+
+  managerId    String?
+  manager      User?         @relation("EmployeeHierarchy", fields: [managerId], references: [id])
+  subordinates User[]        @relation("EmployeeHierarchy")
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([availability])
+  @@index([managerId])
+  @@index([createdAt])
+  @@index([states])
+  @@index([cities])
+  @@index([pincodes])
+}
+
+model ActivityLog {
+  id            String      @id @default(cuid())
+  application   Application @relation(fields: [applicationId], references: [id])
+  applicationId String
+  from          AppStatus
+  to            AppStatus
+  comment       String?
+  date          DateTime?
+  performedBy   String
+  performedAt   DateTime    @default(now())
+
+  @@index([applicationId])
+  @@index([performedAt])
+  @@index([from])
+  @@index([to])
+  @@index([performedBy])
+  @@index([applicationId, performedAt])
+  @@index([from, to])
+  @@index([performedAt, performedBy])
+}
